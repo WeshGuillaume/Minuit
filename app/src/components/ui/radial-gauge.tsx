@@ -1,16 +1,9 @@
 import * as React from "react";
 import { NumberFlow } from "@/components/ui/number-flow";
-import {
-  tickActiveColor,
-  tickInactiveColor,
-} from "@/components/ui/radial-gauge-colors";
+import { tickActiveColor, tickInactiveColor } from "@/components/ui/radial-gauge-colors";
 import { TickFilters } from "@/components/ui/radial-gauge-filters";
 import { TickRing } from "@/components/ui/radial-gauge-ring";
-import type {
-  Tick,
-  TickActiveResolver,
-  TickColor,
-} from "@/components/ui/radial-gauge-tick";
+import type { Tick, TickActiveResolver, TickColor } from "@/components/ui/radial-gauge-tick";
 import { cn } from "@/lib/utils";
 
 interface RadialGaugeProps extends React.ComponentProps<"div"> {
@@ -67,11 +60,7 @@ interface RadialGaugeProps extends React.ComponentProps<"div"> {
    * caller can position ON the tick band (`polar(radius, angle)`) or OFFSET
    * from it (e.g. `polar(radius - tickLength - gap, angle)` to sit below it) -
    * whatever a fixed `{x,y}` pos couldn't express. */
-  cursor?: (info: {
-    angle: number;
-    tickRadius: number;
-    tickLength: number;
-  }) => React.ReactNode;
+  cursor?: (info: { angle: number; tickRadius: number; tickLength: number }) => React.ReactNode;
   tickWidth?: number;
   /** Tick width for the coarse ring (see `compactTickCount`). */
   compactTickWidth?: number;
@@ -166,19 +155,13 @@ function Cursor({
   tickLength: number;
   compactTickRadius: number;
   compactTickLength: number;
-  render: (info: {
-    angle: number;
-    tickRadius: number;
-    tickLength: number;
-  }) => React.ReactNode;
+  render: (info: { angle: number; tickRadius: number; tickLength: number }) => React.ReactNode;
 }) {
   const fraction = Math.min(1, Math.max(0, (value - min) / (max - min)));
   const angle = startAngle + fraction * sweepAngle;
   return (
     <g data-slot="radial-gauge-cursor">
-      <g className={DECORATED_HIDDEN}>
-        {render({ angle, tickRadius, tickLength })}
-      </g>
+      <g className={DECORATED_HIDDEN}>{render({ angle, tickRadius, tickLength })}</g>
       <g className={DECORATED_ONLY}>
         {render({
           angle,
@@ -265,14 +248,7 @@ function RadialGauge({
   const step = sweepAngle / (tickCount - 1);
   const compactStep = sweepAngle / (compactTickCount - 1);
 
-  const ticks = buildTicks(
-    tickCount,
-    startAngle,
-    sweepAngle,
-    tickRadius,
-    tickLength,
-    activeAngle,
-  );
+  const ticks = buildTicks(tickCount, startAngle, sweepAngle, tickRadius, tickLength, activeAngle);
   const compactTicks = buildTicks(
     compactTickCount,
     startAngle,
@@ -317,10 +293,7 @@ function RadialGauge({
     // dial's OWN box being sized, so it can't query itself).
     <div
       data-slot="radial-gauge"
-      className={cn(
-        "relative aspect-[1/0.95] w-full -mb-12 overflow-hidden",
-        className,
-      )}
+      className={cn("relative aspect-[1/0.95] w-full -mb-12 overflow-hidden", className)}
       {...props}
     >
       <div className="absolute inset-x-0 top-0 flex aspect-square w-full items-center justify-center">
@@ -330,11 +303,7 @@ function RadialGauge({
           role="img"
           aria-label={formatLabel(clamped)}
         >
-          <TickFilters
-            insetId={insetId}
-            glowId={glowId}
-            glowIntensity={glowIntensity}
-          />
+          <TickFilters insetId={insetId} glowId={glowId} glowIntensity={glowIntensity} />
           <TickRing
             {...ring}
             ticks={ticks}
@@ -392,13 +361,9 @@ function RadialGauge({
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-lg font-normal text-foreground">
-            {centerLabel ?? (
-              <NumberFlow value={Math.round(clamped)} suffix={centerSuffix} />
-            )}
+            {centerLabel ?? <NumberFlow value={Math.round(clamped)} suffix={centerSuffix} />}
           </span>
-          {children ? (
-            <div className="pointer-events-auto mt-1">{children}</div>
-          ) : null}
+          {children ? <div className="pointer-events-auto mt-1">{children}</div> : null}
         </div>
         {bottomSlot ? (
           // bottom-[5%], not bottom-0: the inner square is taller than the

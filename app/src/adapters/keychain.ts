@@ -7,6 +7,7 @@
 // but from a separate call. `add-generic-password -U` updates the existing item.
 
 import { Command } from "@tauri-apps/plugin-shell";
+import { isMac } from "./platform";
 
 const SERVICE = "Claude Code-credentials";
 
@@ -18,6 +19,7 @@ export interface KeychainItem {
 }
 
 export const readKeychainItem = async (): Promise<KeychainItem | null> => {
+  if (!isMac()) return null;
   const pw = await security(["find-generic-password", "-s", SERVICE, "-w"]);
   if (pw.code !== 0 || !pw.stdout.trim()) return null;
   const attrs = await security(["find-generic-password", "-s", SERVICE]);
@@ -26,6 +28,7 @@ export const readKeychainItem = async (): Promise<KeychainItem | null> => {
 };
 
 export const writeKeychainItem = async (account: string, secret: string): Promise<boolean> => {
+  if (!isMac()) return false;
   const out = await security([
     "add-generic-password",
     "-U",

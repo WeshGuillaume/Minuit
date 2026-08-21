@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import type { GaugeReport } from "@core/types";
+import { describe, expect, it } from "vitest";
 import { fuelData, fuelTickColors } from "./fuel-data";
 
 const report = (over: Partial<GaugeReport>): GaugeReport =>

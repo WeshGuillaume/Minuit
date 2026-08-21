@@ -1,7 +1,8 @@
 // Auto-refresh gate: hand back usable credentials, transparently refreshing an
-// expired token first. Refresh writes the Keychain, so it fires ONLY when the
-// token is actually expired (it lasts ~8h, not on every load), and a short
-// cooldown prevents rapid re-attempts when the refresh itself keeps failing.
+// expired token first. Refresh writes the live credential store, so it fires
+// ONLY when the token is actually expired (it lasts ~8h, not on every load),
+// and a short cooldown prevents rapid re-attempts when the refresh itself keeps
+// failing.
 // `refreshed` lets the caller bypass the usage cache, whose negative entry would
 // otherwise mask the just-refreshed token for the rest of its TTL.
 

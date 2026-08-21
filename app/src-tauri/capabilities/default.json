@@ -24,7 +24,11 @@
     },
     {
       "identifier": "fs:allow-write-text-file",
-      "allow": [{ "path": "$HOME/.minuit/**" }]
+      "allow": [{ "path": "$HOME/.minuit/**" }, { "path": "$HOME/.claude/.credentials.json" }]
+    },
+    {
+      "identifier": "fs:allow-create",
+      "allow": [{ "path": "$HOME/.claude/.credentials.json" }]
     },
     {
       "identifier": "fs:allow-mkdir",

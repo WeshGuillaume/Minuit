@@ -1,8 +1,8 @@
 name: Release
 
-# À chaque merge sur main : si la version de app/src-tauri/tauri.conf.json a
-# changé (et qu'aucun tag ne l'a déjà publiée), build macOS universal et publie
-# une release GitHub avec le .dmg.
+# On every merge to main: if app/src-tauri/tauri.conf.json has a version that
+# is not yet tagged, build macOS universal + Windows and publish a GitHub
+# release with the .dmg and NSIS installer.
 on:
   push:
     branches: [main]
@@ -41,7 +41,17 @@ jobs:
   release:
     needs: check
     if: needs.check.outputs.release == 'true'
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin
+          - platform: windows-latest
+            rust_targets: x86_64-pc-windows-msvc
+            args: ""
+    runs-on: ${{ matrix.platform }}
     env:
       VERSION: ${{ needs.check.outputs.version }}
     steps:
@@ -59,11 +69,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: ${{ matrix.rust_targets }}
 
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
+          key: ${{ matrix.platform }}
 
       - name: Install deps
         working-directory: app
@@ -72,16 +83,16 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # Signature OTA (minisign) : génère les .sig + latest.json de l'updater.
+          # OTA signature (minisign): generates .sig + latest.json for the updater.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # Codesign Apple non signé pour l'instant. Pour signer + notariser, ajoute
-          # les 6 secrets Apple puis remets-les ici en env (jamais vides : un
-          # APPLE_CERTIFICATE vide fait échouer le codesign).
+          # Apple codesign is not wired yet. To sign + notarize, add the 6 Apple
+          # secrets then put them here as env (never empty: an empty
+          # APPLE_CERTIFICATE makes codesign fail).
         with:
           projectPath: app
           tagName: v${{ env.VERSION }}
           releaseName: v${{ env.VERSION }}
           releaseDraft: false
           prerelease: false
-          args: --target universal-apple-darwin
+          args: ${{ matrix.args }}

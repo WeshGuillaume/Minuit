@@ -1,7 +1,8 @@
 // Applies `Config` to the main window at launch, and the toggle used by the
 // global shortcut. macOS-specific bits (traffic lights, Dock/Cmd+Tab presence)
-// are guarded; other platforms just skip them. Concrete (default-runtime) types
-// throughout, since decorum's extension trait is only implemented for those.
+// are guarded; Windows gets a frameless window and maps `showInDock` onto the
+// taskbar. Concrete (default-runtime) types throughout, since decorum's
+// extension trait is only implemented for those.
 
 use crate::config::Config;
 use tauri::{AppHandle, LogicalSize, Manager, WebviewWindow};
@@ -11,7 +12,20 @@ pub fn apply(app: &AppHandle, win: &WebviewWindow, cfg: &Config) {
   let _ = win.set_always_on_top(cfg.always_on_top);
   set_dock_visible(app, cfg.show_in_dock);
   set_traffic_lights(win, cfg.traffic_lights);
+  apply_windows_chrome(win, cfg);
 }
+
+/// Overlay title-bar style is macOS-only. On Windows, drop native decorations
+/// so the CSS-rounded panel is the chrome, and treat `showInDock: false` as
+/// hide-from-taskbar (the closest analog to an Accessory app).
+#[cfg(windows)]
+fn apply_windows_chrome(win: &WebviewWindow, cfg: &Config) {
+  let _ = win.set_decorations(false);
+  let _ = win.set_skip_taskbar(!cfg.show_in_dock);
+}
+
+#[cfg(not(windows))]
+fn apply_windows_chrome(_win: &WebviewWindow, _cfg: &Config) {}
 
 /// Show/hide via the app activation policy: Accessory removes the app from both
 /// the Dock and the Cmd+Tab switcher; Regular restores it.
