@@ -25,7 +25,6 @@ chrono = "0.4"    # ISO-8601 transcript timestamps -> epoch millis (scan)
 rayon = "1"       # parallel transcript parsing across cores (scan)
 log = "0.4"
 tauri = { version = "2.11.3", features = ["macos-private-api"] }
-tauri-plugin-decorum = "1.1.1"
 tauri-plugin-log = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-http = "2"
@@ -36,7 +35,8 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-global-shortcut = "2"
 
-# macOS-only: raw NSWindow access to hide the traffic-light buttons (window.rs).
+# macOS-only: traffic-light inset (decorum) and raw NSWindow hide (window.rs).
 [target."cfg(target_os = \"macos\")".dependencies]
 cocoa = "0.25"
 objc = "0.2"
+tauri-plugin-decorum = "1.1.1"

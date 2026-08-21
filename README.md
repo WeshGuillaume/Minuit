@@ -10,6 +10,7 @@
 [![Latest release](https://img.shields.io/github/v/release/WeshGuillaume/minuit?style=for-the-badge&color=3b82f6)](https://github.com/WeshGuillaume/minuit/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-orange.svg?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/macOS-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/WeshGuillaume/minuit/releases/latest)
+[![Platform](https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/WeshGuillaume/minuit/releases/latest)
 
 </div>
 
@@ -75,24 +76,40 @@ closer. Minuit draws that line and helps you ride it.
 Grab the latest signed build from the
 **[releases page](https://github.com/WeshGuillaume/minuit/releases/latest)**.
 
-1. Download the `.dmg` for macOS.
+**macOS**
+
+1. Download the `.dmg`.
 2. Open it and drag **Minuit** into `Applications`.
 3. Launch it. Minuit picks up your existing Claude Code usage automatically,
    with no sign-in and no setup.
+
+**Windows**
+
+Signed `.exe` installers ship on the next GitHub release after Windows support
+lands. Until then, [build from source](#install-from-source) (a few minutes if
+you already have Rust and Node).
+
+1. Run the NSIS installer (or the `.exe` from `bundle/nsis/` after a source
+   build).
+2. Launch **Minuit**. It reads `%USERPROFILE%\.claude` the same way Claude Code
+   does — no sign-in.
 
 Minuit ships with an over-the-air updater, **off by default**. Turn it on with
 `update.auto` in `config.json` (see [Configuration](#configuration)) and it
 keeps itself current; leave it off and Minuit never phones home for releases.
 
-Currently macOS only. The app is a lightweight [Tauri](https://tauri.app) build
-(Rust plus web), so Windows and Linux support is feasible and contributions are
-welcome.
+Linux is not packaged yet. The credential file path and scan pipeline already
+work there; a distro bundle would be a welcome contribution.
 
 ## Install from source
 
-**Prerequisites:** [Rust](https://rustup.rs), [Node.js](https://nodejs.org),
-[pnpm](https://pnpm.io), and the
+**Prerequisites:** [Rust](https://rustup.rs) (MSVC toolchain on Windows),
+[Node.js](https://nodejs.org) 22+, [pnpm](https://pnpm.io), and the
 [Tauri system dependencies](https://tauri.app/start/prerequisites/) for your OS.
+On Windows that means [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)
+(already on Windows 11) and the
+[Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+workload `Desktop development with C++`.
 
 ```bash
 # 1. Clone
@@ -105,11 +122,19 @@ pnpm install
 # 3. Run in dev mode with hot reload
 pnpm tauri dev
 
-# 4. Or build a release bundle (.dmg / .app)
+# 4. Or build a release bundle
 pnpm tauri build
 ```
 
-The bundled app lands in `app/src-tauri/target/release/bundle/`.
+The bundled app lands in `app/src-tauri/target/release/bundle/` (`.dmg` / `.app`
+on macOS, `nsis/` installer on Windows).
+
+A source `pnpm tauri build` signs updater artifacts. If you do not have
+`TAURI_SIGNING_PRIVATE_KEY` set, skip that step:
+
+```bash
+pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
 
 ### Handy scripts
 
@@ -124,9 +149,10 @@ The bundled app lands in `app/src-tauri/target/release/bundle/`.
 
 ## Configuration
 
-Everything user-editable lives in `~/.minuit/`. Minuit writes template files
-there the first time it runs (with `config.json` pre-filled with defaults),
-so you can just edit them — no schema to look up. Two files matter:
+Everything user-editable lives in `~/.minuit/` (`%USERPROFILE%\.minuit` on
+Windows). Minuit writes template files there the first time it runs (with
+`config.json` pre-filled with defaults), so you can just edit them — no schema
+to look up. Two files matter:
 
 - **`config.json`** — window behavior + a few frontend prefs. Applied at
   launch; **no live reload**, restart the app after editing.
@@ -161,12 +187,12 @@ so you can just edit them — no schema to look up. Two files matter:
 | Field                        | Default        | What it does                                                                                                                      |
 | ----------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `width` / `height`           | `330` / `467`  | Logical window size at launch. Small values give you the mini dial.                                                                  |
-| `trafficLights`               | `true`          | Show the macOS red/yellow/green window buttons.                                                                                       |
+| `trafficLights`               | `true`          | macOS only: show the red/yellow/green window buttons. Ignored on Windows.                                                              |
 | `alwaysOnTop`                  | `false`         | Keep the window floating above other windows.                                                                                          |
 | `closeOnEsc`                   | `true`          | Hide the window when you press Escape.                                                                                                  |
 | `closeOnClickOutside`          | `false`         | Hide the window when it loses focus.                                                                                                     |
-| `appearShortcut`               | unset           | Global hotkey that toggles the window, for example `Cmd+Shift+8`. Omit to unbind.                                                        |
-| `showInDock`                   | `true`          | Show Minuit in the Dock and Cmd+Tab switcher. Set to `false` for a background app.                                                       |
+| `appearShortcut`               | unset           | Global hotkey that toggles the window, for example `Cmd+Shift+8` (macOS) or `Ctrl+Shift+8` (Windows). `Cmd+` is treated as `Ctrl+` outside macOS. Omit to unbind. |
+| `showInDock`                   | `true`          | macOS: show in the Dock and Cmd+Tab switcher. Windows: show in the taskbar. Set to `false` for a background app.                         |
 | `work.hoursPerDay`             | `24`            | Hours per day you actually work, `0 < h ≤ 24`. Anchors the sustainable rate to your real working hours instead of the wall clock; 24 spreads it round-the-clock. |
 | `display.paceAxis`             | `"broken"`      | Pace dial scale: `"broken"` (fixed track, maxxing reads big and central) or `"linear"` (true-proportion axis).                          |
 | `update.auto`                  | `false`         | Opt-in over-the-air auto-update. When `false`, Minuit never checks for or installs releases — on an open-source app, silently pulling and running a signed build is your call. Set `true` to have it self-update on launch. |
@@ -174,17 +200,17 @@ so you can just edit them — no schema to look up. Two files matter:
 | `pace.smoothMinutes`           | `{5h: 30, 7d: 240}` | How far back the **smooth** pace looks, in minutes, per window — the steady recent rhythm that doesn't flatline between prompts. Same scalar-or-object shape. Clamped `0 < m ≤ 1440`. |
 
 The example above is a menubar-style setup: a tiny always-on-top dial, no
-Dock icon, no traffic lights, summoned with `Cmd+Shift+8`, tuned to an 8-hour
-workday.
+Dock/taskbar icon, no traffic lights, summoned with `Cmd+Shift+8` (or
+`Ctrl+Shift+8` on Windows), tuned to an 8-hour workday.
 
 > `display.tokenAxis` also exists on disk (defaults to `"linear"`) but isn't
 > wired to anything in the current UI yet — safe to ignore.
 
 ### `pricing.json`
 
-Not written automatically — create `~/.minuit/pricing.json` to override any
-subset of these fields. Edit this when Anthropic changes plan prices or API
-rates.
+Not written automatically — create `~/.minuit/pricing.json` (or
+`%USERPROFILE%\.minuit\pricing.json` on Windows) to override any subset of
+these fields. Edit this when Anthropic changes plan prices or API rates.
 
 ```json
 {
@@ -219,7 +245,8 @@ Anthropic publishes real pricing for that tier.
 
 ### Other files in `~/.minuit/`
 
-These are internal caches, not meant to be hand-edited:
+These are internal caches, not meant to be hand-edited (`%USERPROFILE%\.minuit`
+on Windows):
 
 | File                        | Purpose                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------- |
@@ -230,8 +257,8 @@ These are internal caches, not meant to be hand-edited:
 
 ## Contributing
 
-Issues and PRs are welcome, especially Windows and Linux support. The codebase
-is strictly typed, split into small files, and test-covered. See
+Issues and PRs are welcome, especially Linux packaging. The codebase is
+strictly typed, split into small files, and test-covered. See
 [`CLAUDE.md`](CLAUDE.md) for the architecture and conventions.
 
 ## License

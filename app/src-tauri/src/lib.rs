@@ -72,20 +72,43 @@ fn register_appear_shortcut(
   )?;
 
   if let Some(spec) = &cfg.appear_shortcut {
-    if let Ok(shortcut) = spec.parse::<Shortcut>() {
+    if let Ok(shortcut) = normalize_shortcut(spec).parse::<Shortcut>() {
       let _ = app.global_shortcut().register(shortcut);
     }
   }
   Ok(())
 }
 
+/// Config examples use `Cmd+…` (macOS). On Windows/Linux, treat Cmd/Command as Ctrl
+/// so a copied config still binds.
+#[cfg(desktop)]
+fn normalize_shortcut(spec: &str) -> String {
+  #[cfg(not(target_os = "macos"))]
+  {
+    spec.replace("Command+", "Ctrl+").replace("Cmd+", "Ctrl+")
+  }
+  #[cfg(target_os = "macos")]
+  {
+    spec.to_string()
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  #[allow(unused_mut)]
+  let mut builder = tauri::Builder::default()
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_http::init())
-    .plugin(tauri_plugin_shell::init())
-    .plugin(tauri_plugin_decorum::init())
+    .plugin(tauri_plugin_shell::init());
+
+  // Decorum repositions macOS traffic lights; do not load it on Windows or it
+  // injects a foreign title bar onto the overlay panel.
+  #[cfg(target_os = "macos")]
+  {
+    builder = builder.plugin(tauri_plugin_decorum::init());
+  }
+
+  builder
     .invoke_handler(tauri::generate_handler![
       fetch_usage,
       scan_events,
@@ -104,7 +127,7 @@ pub fn run() {
       }
 
       // Apply all runtime settings (size, always-on-top, Dock/Cmd+Tab presence,
-      // traffic lights) from `~/.minuit/config.json` to the main window.
+      // traffic lights, Windows frameless chrome) from `~/.minuit/config.json`.
       let main = app.get_webview_window("main").unwrap();
       window::apply(handle, &main, &cfg);
 

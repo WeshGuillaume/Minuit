@@ -1,13 +1,14 @@
 // ⚠️ OAuth refresh: the ONLY code that writes credentials. Opt-in (a button),
 // never automatic. POST the refresh grant to the (unofficial) token endpoint,
-// then write the rotated tokens back into the SAME Keychain item Claude uses, so
-// the two stay in sync rather than fighting over a rotated refresh token. The
-// prior secret is backed up once (`~/.minuit/credentials-backup.json`) before
-// the first write. Any failure leaves the Keychain untouched.
+// then write the rotated tokens back into the SAME store Claude uses (Keychain
+// on macOS, `~/.claude/.credentials.json` on Windows/Linux), so the two stay in
+// sync rather than fighting over a rotated refresh token. The prior secret is
+// backed up once (`~/.minuit/credentials-backup.json`) before the first write.
+// Any failure leaves the live store untouched.
 
 import { exists, mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
 import { fetch } from "@tauri-apps/plugin-http";
-import { readKeychainItem, writeKeychainItem } from "./keychain";
+import { readCredStore, writeCredStore } from "./cred-store";
 import { gaugePath } from "./paths";
 
 const CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
@@ -80,12 +81,12 @@ const merge = (parsed: CredJson, oauth: OAuthCreds, token: TokenResponse): CredJ
 });
 
 export const refreshCredentials = async (): Promise<RefreshResult> => {
-  const item = await readKeychainItem();
-  if (!item) return "no-token";
+  const store = await readCredStore();
+  if (!store) return "no-token";
 
   let parsed: CredJson;
   try {
-    parsed = JSON.parse(item.secret);
+    parsed = JSON.parse(store.secret);
   } catch {
     return "no-token";
   }
@@ -95,7 +96,7 @@ export const refreshCredentials = async (): Promise<RefreshResult> => {
   const token = await postRefresh(oauth.refreshToken);
   if (!token?.access_token) return "refresh-failed";
 
-  await backupOnce(item.secret);
-  const ok = await writeKeychainItem(item.account, JSON.stringify(merge(parsed, oauth, token)));
+  await backupOnce(store.secret);
+  const ok = await writeCredStore(store, JSON.stringify(merge(parsed, oauth, token)));
   return ok ? "ok" : "write-failed";
 };

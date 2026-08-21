@@ -56,9 +56,11 @@ pub struct Config {
   pub close_on_esc: bool,
   /// Hide the window when it loses focus.
   pub close_on_click_outside: bool,
-  /// Global hotkey that toggles the window, e.g. "Cmd+Shift+M". None → unbound.
+  /// Global hotkey that toggles the window, e.g. "Cmd+Shift+M" (Ctrl on Windows).
+  /// None → unbound.
   pub appear_shortcut: Option<String>,
-  /// Show in the Dock and the Cmd+Tab switcher (Regular vs. Accessory app).
+  /// macOS: show in the Dock and the Cmd+Tab switcher (Regular vs. Accessory).
+  /// Windows: show in the taskbar (`false` → skip taskbar).
   pub show_in_dock: bool,
   /// Frontend-only work schedule (see WorkConfig); carried here so the
   /// auto-written template documents it. The native side never reads it.

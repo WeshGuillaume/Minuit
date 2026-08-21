@@ -12,7 +12,7 @@ import { parseUsage } from "../../adapters/usage-parse";
 const ERRORS: Record<Exclude<RefreshResult, "ok">, string> = {
   "no-token": "No token",
   "refresh-failed": "Refresh failed",
-  "write-failed": "Keychain write refused",
+  "write-failed": "Credential write refused",
 };
 
 export interface SignalRefresh {
